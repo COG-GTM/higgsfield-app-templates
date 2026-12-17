@@ -17,6 +17,7 @@ export default defineConfig({
     setupFiles: ["tests/setup.ts"],
     coverage: {
       provider: "v8",
+      reportOnFailure: true,
       reporter: ["text", "text-summary", "json-summary", "lcov"],
       include: [
         "app/**/*.{ts,tsx}",
