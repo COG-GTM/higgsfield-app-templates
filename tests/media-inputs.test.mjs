@@ -1,20 +1,8 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
-import { test } from "node:test";
+import { test } from "vitest";
 import { readFileSync } from "node:fs";
 import { syncModels } from "../scripts/sync-models.mjs";
 
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    try { return nextResolve(specifier, context); }
-    catch (error) {
-      if (!specifier.startsWith(".")) throw error;
-      if (error.code === "ERR_UNSUPPORTED_DIR_IMPORT") return nextResolve(`${specifier}/index.ts`, context);
-      if (error.code === "ERR_MODULE_NOT_FOUND") return nextResolve(`${specifier}.ts`, context);
-      throw error;
-    }
-  },
-});
 const { seedance25, seedance25Edit, seedance25Extend } = await import("../generation/catalog/models/seedance-2.5.ts");
 const { seedance2 } = await import("../generation/catalog/models/seedance-2.ts");
 const { toPlatform } = await import("../generation/to-platform.ts");
