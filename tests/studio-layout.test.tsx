@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import {
-  act,
   fireEvent,
   render,
   screen,
@@ -206,7 +205,23 @@ describe("StudioTemplate", () => {
     const [project] = useProjects.getState().projects
     expect(project?.name).toBe("Launch")
 
-    act(() => useProjects.getState().rename(project!.id, "Launch v2"))
+    await userEvent.click(
+      screen.getByRole("button", { name: "Actions for Launch" })
+    )
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Rename" })
+    )
+    const renameDialog = await screen.findByRole("dialog")
+    const nameInput = within(renameDialog).getByLabelText("Project name")
+    await userEvent.clear(nameInput)
+    await userEvent.type(nameInput, "Launch v2")
+    await userEvent.click(
+      within(renameDialog).getByRole("button", { name: "Rename" })
+    )
+    await waitFor(() =>
+      expect(useProjects.getState().projects[0]?.name).toBe("Launch v2")
+    )
+    expect(useProjects.getState().projects[0]?.id).toBe(project!.id)
     expect(
       await screen.findByRole("heading", { name: "Launch v2" })
     ).toBeTruthy()
