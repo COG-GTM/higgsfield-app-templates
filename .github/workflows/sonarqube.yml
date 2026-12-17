@@ -42,9 +42,10 @@ jobs:
 
       - name: Generate coverage report
         if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
+        # Test code is PR-controlled; keep the scanner credentials out of its environment.
         run: |
-          pnpm install --frozen-lockfile --registry=https://registry.npmjs.org/
-          pnpm test
+          env -u SONAR_TOKEN -u SONAR_HOST_URL pnpm install --frozen-lockfile --registry=https://registry.npmjs.org/
+          env -u SONAR_TOKEN -u SONAR_HOST_URL pnpm test
 
       - name: SonarQube Scan
         if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
