@@ -26,6 +26,8 @@ export default defineConfig({
         "layouts/**/*.{ts,tsx}",
         "lib/**/*.{ts,tsx}",
         "proxy.ts",
+        "next.config.ts",
+        "scripts/**/*.mjs",
       ],
       exclude: ["**/*.d.ts"],
     },
