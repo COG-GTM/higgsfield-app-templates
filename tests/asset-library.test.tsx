@@ -183,6 +183,38 @@ describe("AssetLibraryModal", () => {
     ).toHaveProperty("disabled", true)
   })
 
+  it("caps each kind independently before the total limit is reached", async () => {
+    await open({
+      onSelectMany: vi.fn(),
+      items: [
+        ...items,
+        {
+          id: "u4",
+          src: "https://cdn/u4.png",
+          kind: "image",
+          name: "Dune upload",
+          source: "upload",
+          createdAt: 5,
+        },
+      ],
+      maxSelections: 3,
+      kindLimits: { image: 1, video: 2, audio: 1 },
+    })
+    const dialog = await screen.findByRole("dialog")
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Select Beach upload" })
+    )
+    expect(
+      within(dialog).getByRole("button", { name: "Select Dune upload" })
+    ).toHaveProperty("disabled", true)
+    const clip = within(dialog).getByRole("button", {
+      name: "Select Clip upload",
+    })
+    expect(clip).toHaveProperty("disabled", false)
+    await userEvent.click(clip)
+    expect(within(dialog).getByText("2 selected")).toBeTruthy()
+  })
+
   it("uploads a picked file and commits it in single mode", async () => {
     const uploaded = {
       id: "new",
