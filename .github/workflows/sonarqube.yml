@@ -12,8 +12,41 @@ permissions:
   contents: read
 
 jobs:
+  coverage:
+    # Runs PR-controlled test code, so this job gets no SonarQube secrets.
+    name: Coverage for SonarQube
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.29.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Generate coverage report
+        run: |
+          pnpm install --frozen-lockfile --registry=https://registry.npmjs.org/
+          pnpm test
+
+      - name: Upload LCOV report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sonar-lcov
+          path: coverage/lcov.info
+          if-no-files-found: ignore
+
   sonarqube:
     name: SonarQube Scan & Quality Gate
+    needs: coverage
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     env:
       HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' && secrets.SONAR_HOST_URL != '' }}
@@ -26,6 +59,14 @@ jobs:
       - name: Notice when SonarQube secrets are not configured
         if: env.HAS_SONAR_TOKEN != 'true'
         run: echo "Skipping SonarQube scan because SONAR_TOKEN or SONAR_HOST_URL is not configured."
+
+      - name: Download LCOV report
+        if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: sonar-lcov
+          path: coverage
 
       - name: SonarQube Scan
         if: env.HAS_SONAR_TOKEN == 'true'

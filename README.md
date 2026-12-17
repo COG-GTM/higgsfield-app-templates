@@ -79,7 +79,7 @@ cd app-templates && pnpm install && cp .env.example .env && pnpm dev
 | --------------------- | --------------------------------------------------------------- |
 | `pnpm dev`            | Dev server on :3000 (also serves the built registry at `/r/*`) |
 | `pnpm typecheck`      | `tsc --noEmit`                                                  |
-| `pnpm test`           | Credentials, uploads, and model input tests (Node.js 22.15+)    |
+| `pnpm test`           | Vitest + v8 coverage in `coverage/` (Node.js 20.19+ or 22.12+)  |
 | `pnpm models`         | Regenerate the models barrel and `models/registry.json`         |
 | `pnpm registry:build` | `pnpm models` + `shadcn build` → `public/r/*.json`              |
 | `pnpm build`          | Production build (runs `registry:build` first)                  |

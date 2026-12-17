@@ -1,18 +1,7 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
-import { test } from "node:test";
+import { afterEach, test, vi } from "vitest";
 
-// Match the extensionless TypeScript imports accepted by Next.js.
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    try {
-      return nextResolve(specifier, context);
-    } catch (error) {
-      if (error.code !== "ERR_MODULE_NOT_FOUND" || !specifier.startsWith(".")) throw error;
-      return nextResolve(`${specifier}.ts`, context);
-    }
-  },
-});
+afterEach(() => vi.restoreAllMocks());
 
 const { createPlatformClient } = await import("../generation/platform.ts");
 const { uploadMedia } = await import("../generation/upload.ts");
@@ -46,8 +35,8 @@ test("platform requests a signed upload URL using server credentials", async () 
   assert.deepEqual(await api.createUpload("image/png"), ticket);
 });
 
-test("platform does not log signed storage URLs", async (t) => {
-  const log = t.mock.method(console, "info", () => {});
+test("platform does not log signed storage URLs", async () => {
+  const log = vi.spyOn(console, "info").mockImplementation(() => {});
   await client(async () => Response.json(ticket)).createUpload("image/png");
   assert.ok(!JSON.stringify(log.mock.calls).includes("signature=test"));
 });
@@ -80,10 +69,10 @@ test("malformed upload tickets are rejected", async () => {
   }
 });
 
-test("browser PUT forwards signed headers and bytes, never platform credentials", async (t) => {
+test("browser PUT forwards signed headers and bytes, never platform credentials", async () => {
   const file = png();
   const calls = [];
-  t.mock.method(globalThis, "fetch", async (url, options) => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options) => {
     calls.push({ url, options });
     return calls.length === 1 ? Response.json(ticket) : new Response(null, { status: 200 });
   });
@@ -98,31 +87,31 @@ test("browser PUT forwards signed headers and bytes, never platform credentials"
   assert.equal(calls[1].options.credentials, "omit");
 });
 
-test("browser shows actionable missing-key errors without attempting the PUT", async (t) => {
-  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ error: "Connect your Higgsfield API key in the sidebar before uploading." }, { status: 401 }));
+test("browser shows actionable missing-key errors without attempting the PUT", async () => {
+  const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ error: "Connect your Higgsfield API key in the sidebar before uploading." }, { status: 401 }));
   await assert.rejects(() => uploadMedia(png()), /Connect your Higgsfield API key/);
-  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal(fetch.mock.calls.length, 1);
 });
 
-test("browser handles an unexpected non-JSON route error", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => new Response("<html>server error</html>", { status: 500 }));
+test("browser handles an unexpected non-JSON route error", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("<html>server error</html>", { status: 500 }));
   await assert.rejects(() => uploadMedia(png()), /Could not prepare reference upload/);
 });
 
-test("browser rejects malformed tickets before attempting storage upload", async (t) => {
-  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ upload_url: ticket.upload_url }));
+test("browser rejects malformed tickets before attempting storage upload", async () => {
+  const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ upload_url: ticket.upload_url }));
   await assert.rejects(() => uploadMedia(png()), /Invalid upload response/);
-  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal(fetch.mock.calls.length, 1);
 });
 
-test("storage failures do not return a public URL", async (t) => {
+test("storage failures do not return a public URL", async () => {
   let calls = 0;
-  t.mock.method(globalThis, "fetch", async () => ++calls === 1 ? Response.json(ticket) : new Response(null, { status: 403 }));
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () => ++calls === 1 ? Response.json(ticket) : new Response(null, { status: 403 }));
   await assert.rejects(() => uploadMedia(png()), /Reference upload failed \(403\)/);
 });
 
-test("browser rejects unsupported files before requesting a signed URL", async (t) => {
-  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(ticket));
+test("browser rejects unsupported files before requesting a signed URL", async () => {
+  const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(ticket));
   await assert.rejects(() => uploadMedia(new File(["<svg/>"], "reference.svg", { type: "image/svg+xml" })), /Unsupported file type/);
-  assert.equal(fetch.mock.callCount(), 0);
+  assert.equal(fetch.mock.calls.length, 0);
 });
